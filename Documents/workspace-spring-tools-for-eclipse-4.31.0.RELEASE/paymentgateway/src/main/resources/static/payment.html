@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Course Payment Portal</title>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+  <style>
+    /* Background with gradient and animation */
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      background-size: 400% 400%;
+      animation: gradientMove 10s ease infinite;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      color: #333;
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Payment container */
+    .payment-card {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 30px 40px;
+      width: 380px;
+      text-align: center;
+      color: white;
+      animation: fadeIn 1.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 24px;
+      letter-spacing: 1px;
+    }
+
+    label {
+      display: block;
+      margin: 10px 0 4px;
+      font-weight: 500;
+      text-align: left;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      box-shadow: 0 0 8px #00c6ff;
+    }
+
+    button {
+      width: 100%;
+      background: linear-gradient(90deg, #00c6ff, #0072ff);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: 0.4s;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      background: linear-gradient(90deg, #0072ff, #00c6ff);
+      box-shadow: 0 4px 20px rgba(0, 198, 255, 0.5);
+    }
+
+    footer {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 12px;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="payment-card">
+    <h2>💳 Secure Course Payment</h2>
+
+    <label>Name</label>
+    <input id="name" placeholder="Enter your name">
+
+    <label>Email</label>
+    <input id="email" type="email" placeholder="Enter your email">
+
+    <label>Phone</label>
+    <input id="phone" placeholder="Enter your phone">
+
+    <label>Course</label>
+    <select id="course">
+      <option value="Java Full Stack">Java Full Stack</option>
+      <option value="SAP BASIS">SAP BASIS</option>
+    </select>
+
+    <label>Amount (INR)</label>
+    <input id="amount" type="number" placeholder="Enter amount">
+
+    <button id="pay">Proceed to Pay</button>
+
+    <footer>Powered by Razorpay | Lunovian Technologies</footer>
+  </div>
+
+  <script>
+    $('#pay').click(async function() {
+      const name = $('#name').val();
+      const email = $('#email').val();
+      const phone = $('#phone').val();
+      const course = $('#course').val();
+      const amount = $('#amount').val();
+
+      if (!name || !email || !phone || !amount || amount <= 0) {
+        alert('⚠️ Please fill all fields correctly.');
+        return;
+      }
+
+      const res = await fetch('/payment/create-order', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name, email, phone, course, amount})
+      });
+
+      const data = await res.json();
+
+      var options = {
+        "key": data.razorpayKey,
+        "amount": data.amount,
+        "currency": data.currency,
+        "name": "Lunovian Technologies",
+        "description": course + " Enrollment",
+        "order_id": data.razorpayOrderId,
+        "image": "https://upload.wikimedia.org/wikipedia/commons/7/72/Razorpay_logo.svg",
+        "handler": function (response){
+          fetch('/payment/verify',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(response)
+          }).then(r=>r.json()).then(result=>{
+            if(result.status==='success'){
+              window.location.href='/success.html';
+            } else {
+              window.location.href='/failure.html';
+            }
+          });
+        },
+        "prefill": {
+          "name": name,
+          "email": email,
+          "contact": phone
+        },
+        "theme": {"color":"#00c6ff"}
+      };
+
+      var rzp1 = new Razorpay(options);
+      rzp1.open();
+    });
+  </script>
+</body>
+</html>
